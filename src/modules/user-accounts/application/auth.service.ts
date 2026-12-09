@@ -10,6 +10,8 @@ import {PasswordRecoveryRepository} from "../infrastructure/password-recovery.re
 import {UpdateUserInputDto} from "../api/input-dto/update-user.input-dto";
 import { randomUUID } from 'crypto';
 import {EmailService} from "../../notifications/email.service";
+import {DevicesRepository} from "../infrastructure/devices.repository";
+import { Device } from '../domain/device.entity';
 
 @Injectable()
 export class AuthService {
@@ -19,20 +21,69 @@ export class AuthService {
         private cryptoService: CryptoService,
         private passwordRecoveryRepository: PasswordRecoveryRepository,
         private emailService: EmailService,
+        private devicesRepository: DevicesRepository
     ) {}
-    async login(userId: string) {
-        const accessToken = this.jwtService.sign({ userId: userId } as UserContextDto, {expiresIn:'5m'});
-        const refreshToken = this.jwtService.sign(
-            {
-                userId: userId,
-                deviceId: 'test-device-id' //TODO chenge to deviceId
-            },
-            { expiresIn: '24h' },
-            );
-        return {
-            accessToken,
-            refreshToken
-        };
+    async login(userId: string, title: string, ip: string): Promise<{accessToken: string, refreshToken: string}>  {
+        const existingDevice = await this.devicesRepository.findByUserIdAndTitle(userId, title);
+
+        const deviceId: string = existingDevice ? existingDevice.deviceId : crypto.randomUUID();
+
+        const accessToken = this.jwtService.sign({ userId }, { expiresIn: '10s' });
+        const refreshToken = this.jwtService.sign({ userId, deviceId }, { expiresIn: '20s' });
+
+        const decoded = this.jwtService.decode(refreshToken) as {iat: number};
+        const issuedAt = new Date(decoded.iat * 1000).toISOString();
+
+        if(existingDevice) {
+            existingDevice.updateRefreshToken(refreshToken, issuedAt, ip);
+            await this.devicesRepository.save(existingDevice);
+        }
+        else {
+            const deviceDto = {
+                userId,
+                deviceId,
+                title,
+                ip,
+                iat: decoded.iat,
+                refreshToken,
+            };
+            const device = Device.createInstance(deviceDto);
+            await this.devicesRepository.save(device);
+        }
+
+        return { accessToken, refreshToken };
+    }
+    async refreshToken(userId: string, deviceId: string, title: string, ip: string, oldRefreshToken: string): Promise<{accessToken: string, refreshToken: string}>  {
+        const existingDevice = await this.devicesRepository.findByUserIdAndDeviceId(userId, deviceId);
+        if(!existingDevice || existingDevice.refreshToken !== oldRefreshToken) {
+            throw new DomainException({
+                code: DomainExceptionCode.Unauthorized, // Или твой код для просроченной сессии
+                message: 'Invalid refresh token',
+                extensions: [],
+            });
+        }
+        const accessToken = this.jwtService.sign({ userId }, { expiresIn: '10s' });
+        const refreshToken = this.jwtService.sign({ userId, deviceId }, { expiresIn: '20s' });
+
+        const decoded = this.jwtService.decode(refreshToken) as {iat: number};
+        const issuedAt = new Date(decoded.iat * 1000).toISOString();
+
+        existingDevice.updateRefreshToken(refreshToken, issuedAt, ip);
+        await this.devicesRepository.save(existingDevice);
+
+        return { accessToken, refreshToken };
+    }
+    async logout(userId: string, deviceId: string, refreshToken: string): Promise<void> {
+        const device = await this.devicesRepository.findByUserIdAndDeviceId(userId, deviceId);
+
+        if (!device || device.refreshToken !== refreshToken) {
+            throw new DomainException({
+                code: DomainExceptionCode.Unauthorized,
+                message: 'Invalid refresh token',
+                extensions: [],
+            });
+        }
+        await this.devicesRepository.deleteByDeviceId(deviceId);
     }
     async validateUser(loginOrEmail: string, password: string): Promise<UserContextDto | null> {
         const user = await this.usersRepository.findByLoginOrEmail(loginOrEmail)

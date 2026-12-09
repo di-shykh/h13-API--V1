@@ -6,9 +6,11 @@ import {getCookiesString, validateRefreshTokenCookie} from "../auth/cookies.help
 export async function loginUser(
     app: INestApplication,
     credentials: { loginOrEmail: string, password: string },
+    userAgent: string = 'Unknown Device',
 ): Promise<{ accessToken: string, refreshTokenCookie: string }> {
     const response = await request(app.getHttpServer())
         .post(`${AUTH_PATH}/login`)
+        .set('User-Agent', userAgent)
         .send(credentials)
         .expect(HttpStatus.OK)
 

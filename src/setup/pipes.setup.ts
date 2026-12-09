@@ -11,7 +11,8 @@ export function pipesSetup(app: INestApplication) {
             //соответственно применятся значения по-умолчанию
             //и методы классов dto
             transform: true,
-            whitelist: true,
+            //whitelist: true,
+            //whitelist: true,
             stopAtFirstError: false,
             transformOptions: {
                 enableImplicitConversion: true,

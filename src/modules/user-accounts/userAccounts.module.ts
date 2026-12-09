@@ -28,8 +28,17 @@ import {CreateUserHandler} from "./application/use-cases/create-user.use-case";
 import {RegisterUserHandler} from "./application/use-cases/register-user.use-case";
 import {UsersFactory} from "./application/users-factory.service";
 import {DeleteUserHandler} from "./application/use-cases/delete-user.use-case";
-// import { SecurityDevicesController } from './api/security-devices.controller';
-// import { SecurityDevicesQueryRepository } from './infrastructure/query/security-devices.query-repository';
+import {SecurityDevicesQueryRepository} from "./infrastructure/query/securityDevices.query-repository";
+import {SecurityController} from "./api/security.controller";
+import {Device, DeviceSchema} from "./domain/device.entity";
+import {DeleteDeviceCommand, DeleteDeviceHandler} from "./application/use-cases/delete-device.use-case";
+import {DeleteDevicesListHandler} from "./application/use-cases/delete-devices-list.use-case";
+import {DevicesRepository} from "./infrastructure/devices.repository";
+import {RefreshTokenStrategy} from "./guards/bearer/refresh-token.strategy";
+import {LocalAuthWithValidationGuard} from "./guards/local/local-auth-with-validation.guard";
+import {LocalAuthGuard} from "./guards/local/local-auth.guard";
+
+
 @Global()
 @Module({
     imports: [
@@ -59,6 +68,7 @@ import {DeleteUserHandler} from "./application/use-cases/delete-user.use-case";
             { name: User.name, schema: UserSchema },
             { name: PasswordRecovery.name, schema: PasswordRecoverySchema},
             { name: RateLimit.name, schema: RateLimitSchema },//!не факт что нужно
+            { name: Device.name, schema: DeviceSchema },
         ]),
         MailerModule.forRootAsync({
             imports: [ConfigModule],
@@ -83,14 +93,15 @@ import {DeleteUserHandler} from "./application/use-cases/delete-user.use-case";
         }),
         NotificationsModule,
     ],
-    controllers: [UsersController, AuthController/*, SecurityDevicesController*/],
+    controllers: [UsersController, AuthController, SecurityController],
     providers: [
         UsersService,
         UsersRepository,
         UsersQueryRepository,
         UsersExternalQueryRepository,
         UsersExternalService,
-        // SecurityDevicesQueryRepository,
+        SecurityDevicesQueryRepository,
+        DevicesRepository,
         AuthQueryRepository,
         AuthService,
         LocalStrategy,
@@ -103,6 +114,11 @@ import {DeleteUserHandler} from "./application/use-cases/delete-user.use-case";
         RegisterUserHandler,
         UsersFactory,
         DeleteUserHandler,
+        DeleteDeviceHandler,
+        DeleteDevicesListHandler,
+        RefreshTokenStrategy,
+        LocalAuthWithValidationGuard,
+        LocalAuthGuard,
     ],
     exports: [
         UsersRepository,

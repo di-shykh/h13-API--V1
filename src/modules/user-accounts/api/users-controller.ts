@@ -30,7 +30,6 @@ import {DeleteUserCommand} from "../application/use-cases/delete-user.use-case";
 export class UsersController {
     constructor(
         private usersQueryRepository: UsersQueryRepository,
-        private usersService: UsersService,
         private commandBus: CommandBus,
     ) {
         console.log('UsersController created');
@@ -63,7 +62,6 @@ export class UsersController {
         @Body() body: UpdateUserInputDto,
     ): Promise<UserViewDto> {
         const userId = await this.commandBus.execute(new UpdateUserCommand(id, body));
-
         return this.usersQueryRepository.getByIdOrNotFoundFail(userId);
     }
 

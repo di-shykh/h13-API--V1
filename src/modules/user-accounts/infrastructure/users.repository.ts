@@ -1,6 +1,6 @@
 import {InjectModel} from "@nestjs/mongoose";
 import {User, UserDocument, type UserModelType} from "../domain/user.entity";
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {Types} from "mongoose";
 import {DomainException} from "../../../core/exceptions/domain-exceptions";
 import {DomainExceptionCode} from "../../../core/exceptions/domain-exception-codes";

@@ -9,9 +9,11 @@ import {
 import { IsStringWithTrim } from '../../../../core/decorators/validation/is-string-with-trim';
 
 export class CreateUserInputDto implements CreateUserDto {
-    @IsStringWithTrim(loginConstraints.minLength, loginConstraints.maxLength)
-    @IsNotEmpty()
+    @IsString()
+    @Length(loginConstraints.minLength, loginConstraints.maxLength)
     @Matches(loginConstraints.match)
+    @Trim()
+    @IsNotEmpty()
     login: string;
 
     @IsString()

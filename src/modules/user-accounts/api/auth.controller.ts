@@ -6,7 +6,7 @@ import {
     Get,
     HttpCode,
     HttpStatus,
-    Res
+    Res, Req, Ip,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import {UsersService} from "../application/users-service";
@@ -25,6 +25,9 @@ import {ConfirmationCodeInputDto} from "../dto/confirmation-code.input-dto";
 import {NewPasswordInputDto} from "./input-dto/new-password.input-dto";
 import {RegisterUserCommand} from "../application/use-cases/register-user.use-case";
 import {CommandBus} from "@nestjs/cqrs";
+import {RefreshTokenGuard} from "../guards/bearer/refresh-token.guard";
+import {Cookies} from "../../../core/decorators/cookies.decorator";
+import {LocalAuthWithValidationGuard} from "../guards/local/local-auth-with-validation.guard";
 
 @Controller('auth')
 export class AuthController {
@@ -43,7 +46,7 @@ export class AuthController {
 
     @Post('login')
     @HttpCode(HttpStatus.OK)
-    @UseGuards(LocalAuthGuard)
+    @UseGuards(RateLimitGuard, LocalAuthWithValidationGuard)
     //swagger doc
     @ApiBody({
         schema: {
@@ -56,15 +59,57 @@ export class AuthController {
     })
     async login(
         @ExtractUserFromRequest() user: UserContextDto,
-        @Res({ passthrough: true }) res: Response, // <-- 1. Добавляем объект ответа с passthrough: true
+        @Req() req: Request,
+        @Ip() ip: string,
+        @Res({ passthrough: true }) res: Response,
     ): Promise<{accessToken: string}> {
-        const { accessToken, refreshToken } = await this.authService.login(user.userId);
+        const title = req.headers['user-agent'] || 'Unknown Device';
+        const clientIp = ip || 'Unknown IP';
+        const { accessToken, refreshToken } = await this.authService.login(user.userId, title, clientIp);
         res.cookie('refreshToken', refreshToken,
             {
                 httpOnly: true,
                 secure: true,
+                sameSite: 'strict',
+                maxAge: 20 * 1000,
             });
         return { accessToken };
+    }
+
+    @Post('refresh-token')
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(RefreshTokenGuard)
+    async refreshToken(
+        @ExtractUserFromRequest() user: UserContextDto,
+        @Req() req: Request,
+        @Ip() ip: string,
+        @Cookies('refreshToken') oldRefreshToken: string,
+        @Res({ passthrough: true }) res: Response,
+    ): Promise<{accessToken: string}> {
+        const title = req.headers['user-agent'] || 'Unknown Device';
+        const clientIp = ip || 'Unknown IP';
+        const { accessToken, refreshToken } = await this.authService.refreshToken(user.userId, user.deviceId!, title, clientIp, oldRefreshToken);
+        res.cookie('refreshToken', refreshToken,
+            {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'strict',
+                maxAge: 20 * 1000,
+            });
+        return { accessToken };
+    }
+
+    @Post('logout')
+    @HttpCode(HttpStatus.NO_CONTENT)
+    @UseGuards(RefreshTokenGuard)
+    async logout(
+        @ExtractUserFromRequest() user: UserContextDto,
+        @Req() req: Request,
+        @Cookies('refreshToken') refreshToken: string,
+        @Res({ passthrough: true }) res: Response,
+    ): Promise<void> {
+        await this.authService.logout(user.userId, user.deviceId!, refreshToken);
+        res.clearCookie('refreshToken');
     }
 
     @ApiBearerAuth()

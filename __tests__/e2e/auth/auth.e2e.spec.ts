@@ -69,19 +69,19 @@ describe('Auth Controller (e2e)',()=>{
                     email: 'alya@email.com'
                 });
             });
-            it('should return 401 for empty loginOrEmail', async()=>{
+            it('should return 400 for empty loginOrEmail', async()=>{
                 const response = await request(app.getHttpServer())
                     .post(`${AUTH_PATH}/login`)
                     .send({loginOrEmail: '', password: '12345678'})
-                    .expect(HttpStatus.UNAUTHORIZED);
+                    .expect(HttpStatus.BAD_REQUEST);
                 const cookies = getCookiesString(response);
                 expect(cookies).not.toContain('refreshToken=');
             });
-            it('should return 401 for empty password', async()=>{
+            it('should return 400 for empty password', async()=>{
                 const response = await request(app.getHttpServer())
                     .post(`${AUTH_PATH}/login`)
                     .send({loginOrEmail: 'Alya', password: ''})
-                    .expect(HttpStatus.UNAUTHORIZED);
+                    .expect(HttpStatus.BAD_REQUEST);
                 const cookies = getCookiesString(response);
                 expect(cookies).not.toContain('refreshToken=');
             });
@@ -100,6 +100,18 @@ describe('Auth Controller (e2e)',()=>{
                     .expect(HttpStatus.UNAUTHORIZED);
                 const cookies = getCookiesString(response);
                 expect(cookies).not.toContain('refreshToken=');
+            });
+            it('should return 429 after too many login attempts', async () => {
+                const attempts = 6;
+                for (let i = 0; i < attempts - 1; i++) {
+                    await request(app.getHttpServer())
+                        .post(`${AUTH_PATH}/login`)
+                        .send({ loginOrEmail: 'nonexistent', password: 'wrong' });
+                }
+                await request(app.getHttpServer())
+                    .post(`${AUTH_PATH}/login`)
+                    .send({ loginOrEmail: 'nonexistent', password: 'wrong' })
+                    .expect(HttpStatus.TOO_MANY_REQUESTS);
             });
         });
     });
