@@ -1,6 +1,4 @@
 import {BadRequestException, INestApplication, ValidationPipe} from '@nestjs/common';
-import {DomainExceptionCode} from "../core/exceptions/domain-exception-codes";
-import {DomainException} from "../core/exceptions/domain-exceptions";
 
 export function pipesSetup(app: INestApplication) {
     //Глобальный пайп для валидации и трансформации входящих данных.
@@ -11,7 +9,6 @@ export function pipesSetup(app: INestApplication) {
             //соответственно применятся значения по-умолчанию
             //и методы классов dto
             transform: true,
-            //whitelist: true,
             //whitelist: true,
             stopAtFirstError: false,
             transformOptions: {

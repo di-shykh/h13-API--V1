@@ -1,6 +1,5 @@
 import { Module,Global, } from '@nestjs/common';
 import { UsersController } from './api/users-controller';
-import { UsersService } from './application/users-service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from './domain/user.entity';
 import { UsersRepository } from './infrastructure/users.repository';
@@ -37,6 +36,13 @@ import {DevicesRepository} from "./infrastructure/devices.repository";
 import {RefreshTokenStrategy} from "./guards/bearer/refresh-token.strategy";
 import {LocalAuthWithValidationGuard} from "./guards/local/local-auth-with-validation.guard";
 import {LocalAuthGuard} from "./guards/local/local-auth.guard";
+import {LoginUserHandler} from "./application/use-cases/login-user.use-case";
+import {RefreshTokensHandler} from "./application/use-cases/refresh-token.use-case";
+import {LogoutHandler} from "./application/use-cases/logout.use-case";
+import {ConfirmUserRegistrationHandler} from "./application/use-cases/confirm-user-registration.use-case";
+import {CreateNewPasswordHandler} from "./application/use-cases/new-password.use-case";
+import {PasswordRecoveryCommandHandler} from "./application/use-cases/password-recovery.use-case";
+import {ResendEmailCommandHandler} from "./application/use-cases/resend-email.use-case";
 
 
 @Global()
@@ -95,7 +101,6 @@ import {LocalAuthGuard} from "./guards/local/local-auth.guard";
     ],
     controllers: [UsersController, AuthController, SecurityController],
     providers: [
-        UsersService,
         UsersRepository,
         UsersQueryRepository,
         UsersExternalQueryRepository,
@@ -119,6 +124,13 @@ import {LocalAuthGuard} from "./guards/local/local-auth.guard";
         RefreshTokenStrategy,
         LocalAuthWithValidationGuard,
         LocalAuthGuard,
+        LoginUserHandler,
+        RefreshTokensHandler,
+        LogoutHandler,
+        ConfirmUserRegistrationHandler,
+        CreateNewPasswordHandler,
+        PasswordRecoveryCommandHandler,
+        ResendEmailCommandHandler,
     ],
     exports: [
         UsersRepository,
@@ -126,7 +138,6 @@ import {LocalAuthGuard} from "./guards/local/local-auth.guard";
         UsersExternalService,
         AuthService,
         JwtModule,
-        UsersService,
         MongooseModule,
     ],
 })

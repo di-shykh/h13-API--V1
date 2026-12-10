@@ -1,5 +1,5 @@
 import {InjectModel} from "@nestjs/mongoose";
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {Device, DeviceDocument, type DeviceModelType} from "../domain/device.entity";
 
 @Injectable()

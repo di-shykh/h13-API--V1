@@ -9,10 +9,7 @@ import {
     Res, Req, Ip,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import {UsersService} from "../application/users-service";
-import {AuthService} from "../application/auth.service";
 import {CreateUserInputDto} from "./input-dto/users.input-dto";
-import { LocalAuthGuard } from '../guards/local/local-auth.guard';
 import { ApiBearerAuth, ApiBody } from '@nestjs/swagger';
 import {UserContextDto} from "../guards/dto/user-context.dto";
 import {ExtractUserFromRequest} from "../guards/decorators/param/extract-user-from-request.decorator";
@@ -28,12 +25,17 @@ import {CommandBus} from "@nestjs/cqrs";
 import {RefreshTokenGuard} from "../guards/bearer/refresh-token.guard";
 import {Cookies} from "../../../core/decorators/cookies.decorator";
 import {LocalAuthWithValidationGuard} from "../guards/local/local-auth-with-validation.guard";
+import {LoginUserCommand} from "../application/use-cases/login-user.use-case";
+import {RefreshTokenCommand} from "../application/use-cases/refresh-token.use-case";
+import {LogoutCommand} from "../application/use-cases/logout.use-case";
+import {ConfirmUserRegistrationCommand} from "../application/use-cases/confirm-user-registration.use-case";
+import {CreateNewPasswordCommand} from "../application/use-cases/new-password.use-case";
+import {PasswordRecoveryCommand} from "../application/use-cases/password-recovery.use-case";
+import {ResendEmailCommand} from "../application/use-cases/resend-email.use-case";
 
 @Controller('auth')
 export class AuthController {
     constructor(
-        private usersService: UsersService,
-        private authService: AuthService,
         private authQueryRepository: AuthQueryRepository,
         private commandBus: CommandBus,
     ) {}
@@ -65,7 +67,7 @@ export class AuthController {
     ): Promise<{accessToken: string}> {
         const title = req.headers['user-agent'] || 'Unknown Device';
         const clientIp = ip || 'Unknown IP';
-        const { accessToken, refreshToken } = await this.authService.login(user.userId, title, clientIp);
+        const { accessToken, refreshToken } = await this.commandBus.execute( new LoginUserCommand (user.userId, title, clientIp));
         res.cookie('refreshToken', refreshToken,
             {
                 httpOnly: true,
@@ -88,7 +90,7 @@ export class AuthController {
     ): Promise<{accessToken: string}> {
         const title = req.headers['user-agent'] || 'Unknown Device';
         const clientIp = ip || 'Unknown IP';
-        const { accessToken, refreshToken } = await this.authService.refreshToken(user.userId, user.deviceId!, title, clientIp, oldRefreshToken);
+        const { accessToken, refreshToken } = await this.commandBus.execute(new RefreshTokenCommand(user.userId, user.deviceId!, title, clientIp, oldRefreshToken));
         res.cookie('refreshToken', refreshToken,
             {
                 httpOnly: true,
@@ -108,7 +110,7 @@ export class AuthController {
         @Cookies('refreshToken') refreshToken: string,
         @Res({ passthrough: true }) res: Response,
     ): Promise<void> {
-        await this.authService.logout(user.userId, user.deviceId!, refreshToken);
+        await this.commandBus.execute(new LogoutCommand(user.userId, user.deviceId!, refreshToken));
         res.clearCookie('refreshToken');
     }
 
@@ -123,26 +125,26 @@ export class AuthController {
     @HttpCode(HttpStatus.NO_CONTENT)
     @UseGuards(RateLimitGuard)
     registrationConfirmation(@Body() dto: ConfirmationCodeInputDto): Promise<void> {
-        return this.authService.confirmUserRegistration(dto.code);
+        return this.commandBus.execute(new ConfirmUserRegistrationCommand(dto.code));
     }
 
     @Post('new-password')
     @HttpCode(HttpStatus.NO_CONTENT)
     @UseGuards(RateLimitGuard)
     newPassword(@Body() dto: NewPasswordInputDto): Promise<void> {
-        return this.authService.newPassword(dto.newPassword, dto.recoveryCode);
+        return this.commandBus.execute(new CreateNewPasswordCommand(dto.newPassword, dto.recoveryCode));
     }
 
     @Post('password-recovery')
     @HttpCode(HttpStatus.NO_CONTENT)
     @UseGuards(RateLimitGuard)
     passwordRecovery(@Body() dto: UpdateUserInputDto): Promise<void> {
-        return this.authService.passwordRecovery(dto);
+        return this.commandBus.execute(new PasswordRecoveryCommand(dto));
     }
     @Post('registration-email-resending')
     @HttpCode(HttpStatus.NO_CONTENT)
     @UseGuards(RateLimitGuard)
     registrationEmailResending(@Body() dto: UpdateUserInputDto) {
-       return this.authService.resendEmail(dto);
+       return this.commandBus.execute(new ResendEmailCommand(dto));
     }
 }

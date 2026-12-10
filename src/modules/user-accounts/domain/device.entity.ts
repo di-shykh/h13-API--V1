@@ -1,10 +1,7 @@
 import {Prop, Schema, SchemaFactory} from '@nestjs/mongoose';
-import {addHours} from "date-fns";
 import {DomainException} from "../../../core/exceptions/domain-exceptions";
 import {DomainExceptionCode} from "../../../core/exceptions/domain-exception-codes";
 import {HydratedDocument, Model, Types} from 'mongoose';
-import {CreateUserDomainDto} from "./dto/create-user.domain.dto";
-import {User} from "./user.entity";
 import {CreateDeviceDomainDto} from "./dto/create-device.domain.dto";
 
 @Schema({ timestamps: true })

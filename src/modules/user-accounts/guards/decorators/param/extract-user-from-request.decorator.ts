@@ -1,5 +1,4 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import {UserContextDto} from "../../dto/user-context.dto";
 
 export const ExtractUserFromRequest = createParamDecorator(
     (data: unknown, context: ExecutionContext) => {

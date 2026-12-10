@@ -1,8 +1,5 @@
 import { InjectModel } from '@nestjs/mongoose';
-import { Types } from 'mongoose';
 import { Injectable } from '@nestjs/common';
-import { DomainException } from '../../../core/exceptions/domain-exceptions';
-import { DomainExceptionCode } from '../../../core/exceptions/domain-exception-codes';
 import {PasswordRecovery, PasswordRecoveryDocument, type PasswordRecoveryModelType} from "../domain/password-recovery.entity";
 
 @Injectable()
