@@ -1,10 +1,10 @@
 import {ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus,} from '@nestjs/common';
 import {Request, Response} from 'express';
 import {ErrorResponseBody} from './error-response-body.type';
-import {DomainExceptionCode} from '../domain-exception-codes';
 
 @Catch()
 export class AllHttpExceptionsFilter implements ExceptionFilter {
+    constructor(private readonly isProduction: boolean) {}
     catch(exception: any, host: ArgumentsHost): void {
         const ctx = host.switchToHttp();
         const response = ctx.getResponse<Response>();
@@ -39,9 +39,7 @@ export class AllHttpExceptionsFilter implements ExceptionFilter {
         requestUrl: string,
         message: string,
     ): ErrorResponseBody {
-        const isProduction = process.env.NODE_ENV === 'production';
-
-        if(isProduction) {
+         if(this.isProduction) {
             return {
                 errorsMessages: [{message: 'Some error occurred', field: 'unknown'}],
             };

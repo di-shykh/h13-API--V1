@@ -1,13 +1,12 @@
-import {HttpStatus, INestApplication} from "@nestjs/common";
-import {CreateBlogDomainDto} from "../../src/modules/bloggers-platform/blogs/dto/blog-create.domain.dto";
-import {BlogsViewDto} from "../../src/modules/bloggers-platform/blogs/api/view-dto/blogs-view.dto";
-import request from "supertest";
-import {BLOGS_PATH} from "../../src/core/paths/paths";
+import {TestConfigService} from "../../src/core/test-config.service";
 
 export function generateBasicAuthToken(
-    username: string = process.env.ADMIN_USERNAME ?? 'admin',
-    password: string = process.env.ADMIN_PASSWORD ?? 'qwerty',
+    username?: string,
+    password?: string,
 ): string {
-    const credentials = `${username}:${password}`;
+    const config = TestConfigService.getInstance();
+    const user = username ?? config?.get('ADMIN_USERNAME') ?? 'admin';
+    const pass = password ?? config?.get('ADMIN_PASSWORD') ?? 'qwerty';
+    const credentials = `${user}:${pass}`;
     return 'Basic ' + Buffer.from(credentials).toString('base64');
 }

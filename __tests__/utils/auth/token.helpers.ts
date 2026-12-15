@@ -1,4 +1,5 @@
 import jwt, { JwtPayload } from 'jsonwebtoken';
+import {TestConfigService} from "../../../src/core/test-config.service";
 
 export const validateJWT = (token: string): jwt.JwtPayload => {
         const decoded = jwt.decode(token, {complete: true});
@@ -25,7 +26,8 @@ export function extractTokenFromCookie(cookieString: string): string | null {
     return match[1];
 }
 export const createExpiredAccessToken = (userId: string): string => {
-    const secret = process.env.JWT_SECRET;
+    const config = TestConfigService.getInstance();
+    const secret = config?.get('JWT_SECRET') ?? process.env.JWT_SECRET;
     if (!secret) {
         throw new Error('Тестовая ошибка: process.env.JWT_SECRET не инициализирован в Jest!');
     }
@@ -41,7 +43,8 @@ export const createExpiredAccessToken = (userId: string): string => {
     );
 };
 export const createExpiredToken = (userId:string, deviceId = 'test-device')=> {
-    const secret = process.env.JWT_SECRET;
+    const config = TestConfigService.getInstance();
+    const secret = config?.get('JWT_SECRET') ?? process.env.JWT_SECRET;
     if (!secret) {
         throw new Error('Тестовая ошибка: process.env.JWT_SECRET не инициализирован в Jest!');
     }

@@ -48,13 +48,9 @@ import {ResendEmailCommandHandler} from "./application/use-cases/resend-email.us
 @Global()
 @Module({
     imports: [
-        // ConfigModule.forRoot({
-        //     isGlobal: true, // Чтобы был доступен везде
-        // }),
         CqrsModule,
         JwtModule.registerAsync({
-            // secret: 'access-token-secret', //TODO: move to env. will be in the following lessons
-            // signOptions: { expiresIn: '5m' }, // Время жизни токена
+
             imports: [AppConfigModule],
             inject: [ConfigService],
             useFactory: async (configService: ConfigService) => {
@@ -87,9 +83,6 @@ import {ResendEmailCommandHandler} from "./application/use-cases/resend-email.us
                         user: configService.get<string>('MAIL_USER'),
                         pass: configService.get<string>('MAIL_PASSWORD'),
                     },
-                    // streamTransport: true, // <--- Письма сохраняются локально, а не отправляются по сети
-                    // newline: 'unix',
-                    // buffer: true,
                 },
                 defaults: {
                     from: `"No Reply" <${configService.get<string>('MAIL_FROM')}>`,

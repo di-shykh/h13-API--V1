@@ -1,12 +1,11 @@
-import {Test, TestingModule, TestingModuleBuilder} from "@nestjs/testing";
+import {Test, TestingModuleBuilder} from "@nestjs/testing";
 import {AppModule} from "../../src/app.module";
 import {pipesSetup} from "../../src/setup/pipes.setup";
 import {INestApplication} from "@nestjs/common";
 import {getConnectionToken} from "@nestjs/mongoose";
 import cookieParser from 'cookie-parser';
-import {appSetup} from "../../src/setup/app.setup";
-import {corsSetup} from "../../src/setup/cors.setup";
-import {globalPrefixSetup} from "../../src/setup/global-prefix.setup";
+import {ConfigService} from "@nestjs/config";
+import {TestConfigService} from "../../src/core/test-config.service";
 
 export const initApp = async (builders?: ((builder: TestingModuleBuilder) => TestingModuleBuilder)[]) => {
     let builder = Test.createTestingModule({ imports: [AppModule] });
@@ -20,6 +19,9 @@ export const initApp = async (builders?: ((builder: TestingModuleBuilder) => Tes
     app.use(cookieParser());
     pipesSetup(app);
     await app.init();
+
+    const configService = app.get(ConfigService);
+    new TestConfigService(configService);
     return app;
 }
 export const clearDatabase = async (app: INestApplication) => {
