@@ -39,10 +39,6 @@ import {CoreConfig} from "./core/core.config";
     AppService,
     {
       provide: APP_FILTER,
-      useClass: AllHttpExceptionsFilter,
-    },
-    {
-      provide: APP_FILTER,
       useClass: DomainHttpExceptionsFilter,
     },
   ],
