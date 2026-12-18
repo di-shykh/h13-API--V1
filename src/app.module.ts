@@ -12,22 +12,36 @@ import {AllHttpExceptionsFilter} from "./core/exceptions/filters/all-exceptions.
 import {DomainHttpExceptionsFilter} from "./core/exceptions/filters/domain-exception.filters";
 import {AppConfigModule} from "./config.module";
 import {CqrsModule} from "@nestjs/cqrs";
-import {ConfigService} from "@nestjs/config";
+import {ConfigModule, ConfigService} from "@nestjs/config";
 import {CoreConfig} from "./core/core.config";
+import {TypeOrmModule} from "@nestjs/typeorm";
 
 @Module({
   imports: [
     configModule,
     AppConfigModule,
-    MongooseModule.forRootAsync({
-      imports: [AppConfigModule],
+    // MongooseModule.forRootAsync({
+    //   imports: [AppConfigModule],
+    //   inject: [ConfigService],
+    //   useFactory: (cs: ConfigService) => ({
+    //     uri: cs.get<string>('MONGO_URI'),
+    //   }),
+    // }),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (cs: ConfigService) => ({
-        uri: cs.get<string>('MONGO_URI'),
-      }),
+      useFactory: (configService: ConfigService) =>({
+        type: 'postgres',
+        host: configService.get<string>('DB_HOST'),
+        port: configService.get<number>('DB_PORT'),
+        username: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        database: configService.get<string>('DB_NAME'),
+        autoLoadEntities: true,
+        synchronize: configService.get<boolean>('DB_AUTOSYNC'),
+      })
     }),
     UserAccountsModule,
-    //TestingModule,
     BloggersPlatformModule,
     CqrsModule,
     CoreModule,
